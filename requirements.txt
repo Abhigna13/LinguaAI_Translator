@@ -52,3 +52,8 @@ urllib3==2.7.0
 uvicorn==0.51.0
 watchdog==6.0.0
 websockets==16.1.1
+
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.13.0
+transformers==5.27.1
+sentencepiece
