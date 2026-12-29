@@ -1,6 +1,6 @@
 # 🌐 LinguaAI Translator
 
-An AI-powered **Language Translation Platform** built using **Python, Streamlit, and Local NLLB-200**.
+An AI-powered **Language Translation Platform** built using **Python, Streamlit, Deep Translator, and Google Translator**.
 
 LinguaAI Translator allows users to translate text between multiple languages with an easy-to-use interface, language detection, translation history, speech features, and downloadable translation support.
 
@@ -48,7 +48,8 @@ The application is built using Streamlit and integrates translation, language de
 | ------------------- | ---------------------------- |
 | Python              | Programming Language         |
 | Streamlit           | Web Application Framework    |
-| NLLB-200\s+| Offline translation model   |
+| Deep Translator     | Translation Library          |
+| Google Translator   | Translation Service          |
 | SQLite              | Translation History Database |
 | HTML/CSS            | UI Styling                   |
 | gTTS / Speech Tools | Speech and Audio Support     |
@@ -187,13 +188,7 @@ pip install -r requirements.txt
 
 ---
 
-### 6. Offline Translation Model
-
-The application uses the locally stored NLLB-200 distilled 600M model. No API key or paid translation service is required.
-
-Keep the model in `models/nllb-200-distilled-600M/`.
-
-### 7. Run Application
+### 6. Run Application
 
 ```bash
 streamlit run app.py
@@ -201,7 +196,7 @@ streamlit run app.py
 
 ---
 
-### 8. Open Browser
+### 7. Open Browser
 
 ```text
 http://localhost:8501
@@ -211,7 +206,22 @@ http://localhost:8501
 
 # 🌍 Supported Translation
 
-LinguaAI Translator supports English, Hindi, Telugu, Tamil, French, German, and Spanish.
+LinguaAI Translator supports translation between multiple languages supported by the translation service.
+
+Examples include:
+
+* English
+* Telugu
+* Hindi
+* Tamil
+* Kannada
+* Malayalam
+* Spanish
+* French
+* German
+* Japanese
+* Chinese
+* And many more
 
 ---
 
@@ -270,4 +280,3 @@ Python Developer | AI Enthusiast
 # ⭐ Support
 
 If you like this project, please consider giving it a **⭐ Star** on GitHub.
-

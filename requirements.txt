@@ -1,5 +1,4 @@
-﻿PS D:\abhigna\LinguaAI_Translator> Get-Content requirements.txt
-altair==6.2.2
+﻿altair==6.2.2
 anyio==4.14.2
 attrs==26.1.0
 audioop-lts==0.2.2
@@ -53,7 +52,3 @@ urllib3==2.7.0
 uvicorn==0.51.0
 watchdog==6.0.0
 websockets==16.1.1
-PS D:\abhigna\LinguaAI_Translator> 
-transformers
-sentencepiece
-torch
