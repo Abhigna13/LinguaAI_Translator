@@ -4,14 +4,17 @@ import torch
 from functools import lru_cache
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
-# NLLB model location
+# Hugging Face model repository
+MODEL_ID = "facebook/nllb-200-distilled-600M"
+
+# Local model directory (used when available)
 MODEL_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
     "models",
     "nllb-200-distilled-600M"
 )
 
-# Supported languages and NLLB language codes
+# Supported languages
 LANGUAGE_CODES = {
     "English": "eng_Latn",
     "Hindi": "hin_Deva",
@@ -22,15 +25,21 @@ LANGUAGE_CODES = {
     "Spanish": "spa_Latn"
 }
 
+
 @lru_cache(maxsize=1)
 def load_model():
-    if not os.path.isdir(MODEL_PATH):
-        raise FileNotFoundError(
-            f"NLLB model not found at: {MODEL_PATH}"
-        )
 
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH)
-    model = AutoModelForSeq2SeqLM.from_pretrained(MODEL_PATH)
+    # Use local model if available; otherwise download from Hugging Face
+    model_source = (
+        MODEL_PATH if os.path.isdir(MODEL_PATH)
+        else MODEL_ID
+    )
+
+    tokenizer = AutoTokenizer.from_pretrained(model_source)
+
+    model = AutoModelForSeq2SeqLM.from_pretrained(
+        model_source
+    )
 
     device = torch.device(
         "cuda" if torch.cuda.is_available() else "cpu"
