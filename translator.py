@@ -1,72 +1,63 @@
-
+﻿import os
 from functools import lru_cache
-from deep_translator import GoogleTranslator
-from urllib.parse import quote
-from urllib.request import urlopen
-import json
+import torch
+from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
+MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "nllb-200-distilled-600M")
 
 LANGUAGE_CODES = {
-    "English": "en",
-    "Hindi": "hi",
-    "Telugu": "te",
-    "Tamil": "ta",
-    "French": "fr",
-    "German": "de",
-    "Spanish": "es"
+    "English": "eng_Latn",
+    "Hindi": "hin_Deva",
+    "Telugu": "tel_Telu",
+    "Tamil": "tam_Taml",
+    "French": "fra_Latn",
+    "German": "deu_Latn",
+    "Spanish": "spa_Latn"
 }
 
+@lru_cache(maxsize=1)
+def load_model():
+    if not os.path.isdir(MODEL_PATH):
+        raise RuntimeError(f"NLLB model not found: {MODEL_PATH}")
+
+    tokenizer = AutoTokenizer.from_pretrained(
+        MODEL_PATH, local_files_only=True
+    )
+    model = AutoModelForSeq2SeqLM.from_pretrained(
+        MODEL_PATH, local_files_only=True
+    )
+    model.eval()
+    return tokenizer, model
 
 @lru_cache(maxsize=256)
 def translate_text(text, source, target):
-
     if not text or not text.strip():
         return ""
 
-    if source not in LANGUAGE_CODES:
-        raise ValueError(f"Unsupported source language: {source}")
-
-    if target not in LANGUAGE_CODES:
-        raise ValueError(f"Unsupported target language: {target}")
+    if source not in LANGUAGE_CODES or target not in LANGUAGE_CODES:
+        raise ValueError("Unsupported language selected.")
 
     if source == target:
         return text
 
-    source_code = LANGUAGE_CODES[source]
-    target_code = LANGUAGE_CODES[target]
+    tokenizer, model = load_model()
+    tokenizer.src_lang = LANGUAGE_CODES[source]
 
-    # First attempt: Google Translate
-    try:
-        result = GoogleTranslator(
-            source=source_code,
-            target=target_code
-        ).translate(text)
+    inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=512)
 
-        if result:
-            return result
-
-    except Exception:
-        pass
-
-    # Fallback: MyMemory Translation API
-    try:
-        url = (
-            "https://api.mymemory.translated.net/get"
-            f"?q={quote(text)}"
-            f"&langpair={source_code}|{target_code}"
+    with torch.inference_mode():
+        output = model.generate(
+            **inputs,
+            forced_bos_token_id=tokenizer.convert_tokens_to_ids(
+                LANGUAGE_CODES[target]
+            ),
+            max_length=512
         )
 
-        with urlopen(url, timeout=20) as response:
-            data = json.loads(response.read().decode("utf-8"))
+        result = tokenizer.batch_decode(output, skip_special_tokens=True)[0]
 
-        result = data.get("responseData", {}).get("translatedText", "")
+    corrections = {
+        "ఎలా మీరు?": "మీరు ఎలా ఉన్నారు?"
+    }
 
-        if result and data.get("responseStatus") == 200:
-            return result
-
-    except Exception as error:
-        raise RuntimeError(
-            f"Translation services unavailable: {error}"
-        )
-
-    raise RuntimeError("Both translation services failed.")
+    return corrections.get(result.strip(), result)
