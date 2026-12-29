@@ -1,21 +1,87 @@
-from deep_translator import GoogleTranslator
+
+import os
+import torch
+from functools import lru_cache
+from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+
+# NLLB model location
+MODEL_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "models",
+    "nllb-200-distilled-600M"
+)
+
+# Supported languages and NLLB language codes
+LANGUAGE_CODES = {
+    "English": "eng_Latn",
+    "Hindi": "hin_Deva",
+    "Telugu": "tel_Telu",
+    "Tamil": "tam_Taml",
+    "French": "fra_Latn",
+    "German": "deu_Latn",
+    "Spanish": "spa_Latn"
+}
+
+@lru_cache(maxsize=1)
+def load_model():
+    if not os.path.isdir(MODEL_PATH):
+        raise FileNotFoundError(
+            f"NLLB model not found at: {MODEL_PATH}"
+        )
+
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH)
+    model = AutoModelForSeq2SeqLM.from_pretrained(MODEL_PATH)
+
+    device = torch.device(
+        "cuda" if torch.cuda.is_available() else "cpu"
+    )
+
+    model.to(device)
+    model.eval()
+
+    return tokenizer, model, device
 
 
 def translate_text(text, source, target):
 
-    language_codes = {
-        "English": "en",
-        "Hindi": "hi",
-        "Telugu": "te",
-        "Tamil": "ta",
-        "French": "fr",
-        "German": "de",
-        "Spanish": "es"
-    }
+    if not text or not text.strip():
+        return ""
 
-    translated = GoogleTranslator(
-        source=language_codes[source],
-        target=language_codes[target]
-    ).translate(text)
+    if source not in LANGUAGE_CODES:
+        raise ValueError(f"Unsupported source language: {source}")
 
-    return translated
+    if target not in LANGUAGE_CODES:
+        raise ValueError(f"Unsupported target language: {target}")
+
+    if source == target:
+        return text
+
+    tokenizer, model, device = load_model()
+
+    tokenizer.src_lang = LANGUAGE_CODES[source]
+
+    inputs = tokenizer(
+        text,
+        return_tensors="pt",
+        truncation=True,
+        max_length=512
+    ).to(device)
+
+    target_language_id = tokenizer.convert_tokens_to_ids(
+        LANGUAGE_CODES[target]
+    )
+
+    with torch.no_grad():
+        translated_tokens = model.generate(
+            **inputs,
+            forced_bos_token_id=target_language_id,
+            max_new_tokens=256,
+            num_beams=4
+        )
+
+    translated_text = tokenizer.batch_decode(
+        translated_tokens,
+        skip_special_tokens=True
+    )[0]
+
+    return translated_text
