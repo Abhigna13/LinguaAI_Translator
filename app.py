@@ -1,4 +1,4 @@
-from translator import translate_text
+﻿from translator import translate_text
 from speech import speech_to_text, text_to_speech
 from language_detector import detect_language
 from database import save_translation, get_history, clear_history
