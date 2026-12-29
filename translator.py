@@ -1,56 +1,23 @@
 
-import os
-import torch
 from functools import lru_cache
-from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+from deep_translator import GoogleTranslator
+from urllib.parse import quote
+from urllib.request import urlopen
+import json
 
-# Hugging Face model repository
-MODEL_ID = "facebook/nllb-200-distilled-600M"
 
-# Local model directory (used when available)
-MODEL_PATH = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "models",
-    "nllb-200-distilled-600M"
-)
-
-# Supported languages
 LANGUAGE_CODES = {
-    "English": "eng_Latn",
-    "Hindi": "hin_Deva",
-    "Telugu": "tel_Telu",
-    "Tamil": "tam_Taml",
-    "French": "fra_Latn",
-    "German": "deu_Latn",
-    "Spanish": "spa_Latn"
+    "English": "en",
+    "Hindi": "hi",
+    "Telugu": "te",
+    "Tamil": "ta",
+    "French": "fr",
+    "German": "de",
+    "Spanish": "es"
 }
 
 
-@lru_cache(maxsize=1)
-def load_model():
-
-    # Use local model if available; otherwise download from Hugging Face
-    model_source = (
-        MODEL_PATH if os.path.isdir(MODEL_PATH)
-        else MODEL_ID
-    )
-
-    tokenizer = AutoTokenizer.from_pretrained(model_source)
-
-    model = AutoModelForSeq2SeqLM.from_pretrained(
-        model_source
-    )
-
-    device = torch.device(
-        "cuda" if torch.cuda.is_available() else "cpu"
-    )
-
-    model.to(device)
-    model.eval()
-
-    return tokenizer, model, device
-
-
+@lru_cache(maxsize=256)
 def translate_text(text, source, target):
 
     if not text or not text.strip():
@@ -65,32 +32,41 @@ def translate_text(text, source, target):
     if source == target:
         return text
 
-    tokenizer, model, device = load_model()
+    source_code = LANGUAGE_CODES[source]
+    target_code = LANGUAGE_CODES[target]
 
-    tokenizer.src_lang = LANGUAGE_CODES[source]
+    # First attempt: Google Translate
+    try:
+        result = GoogleTranslator(
+            source=source_code,
+            target=target_code
+        ).translate(text)
 
-    inputs = tokenizer(
-        text,
-        return_tensors="pt",
-        truncation=True,
-        max_length=512
-    ).to(device)
+        if result:
+            return result
 
-    target_language_id = tokenizer.convert_tokens_to_ids(
-        LANGUAGE_CODES[target]
-    )
+    except Exception:
+        pass
 
-    with torch.no_grad():
-        translated_tokens = model.generate(
-            **inputs,
-            forced_bos_token_id=target_language_id,
-            max_new_tokens=256,
-            num_beams=4
+    # Fallback: MyMemory Translation API
+    try:
+        url = (
+            "https://api.mymemory.translated.net/get"
+            f"?q={quote(text)}"
+            f"&langpair={source_code}|{target_code}"
         )
 
-    translated_text = tokenizer.batch_decode(
-        translated_tokens,
-        skip_special_tokens=True
-    )[0]
+        with urlopen(url, timeout=20) as response:
+            data = json.loads(response.read().decode("utf-8"))
 
-    return translated_text
+        result = data.get("responseData", {}).get("translatedText", "")
+
+        if result and data.get("responseStatus") == 200:
+            return result
+
+    except Exception as error:
+        raise RuntimeError(
+            f"Translation services unavailable: {error}"
+        )
+
+    raise RuntimeError("Both translation services failed.")
