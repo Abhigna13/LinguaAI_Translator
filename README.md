@@ -1,75 +1,88 @@
 # 🌐 LinguaAI Translator
 
-An AI-powered **Language Translation Platform** built using **Python, Streamlit, Deep Translator, and Google Translator**.
+An AI-powered **Multilingual Language Translation Platform** built using **Python, Streamlit, Meta NLLB-200, Hugging Face Transformers, and PyTorch**.
 
-LinguaAI Translator allows users to translate text between multiple languages with an easy-to-use interface, language detection, translation history, speech features, and downloadable translation support.
-
----
-
-# 📌 Project Overview
-
-LinguaAI Translator is an intelligent language translation application designed to make communication across different languages easier and faster.
-
-The project provides a modern and interactive user interface where users can enter text, select source and target languages, and instantly receive translated results.
-
-The application is built using Streamlit and integrates translation, language detection, speech, history, and database functionality to provide a complete language translation experience.
+LinguaAI Translator provides local AI-based text translation with multiple language support, automatic language detection, translation history, speech features, and downloadable translation output.
 
 ---
 
-# ✨ Features
+## 📌 Project Overview
 
-✔️ Modern Premium UI Design
+LinguaAI Translator is an intelligent language translation application designed to make communication across different languages easier.
 
-✔️ AI-Powered Text Translation
+The application uses Meta's **NLLB-200 Distilled 600M model** to generate translations locally without depending on external translation services during translation.
 
-✔️ Multiple Language Support
-
-✔️ Source Language Selection
-
-✔️ Target Language Selection
-
-✔️ Automatic Language Detection
-
-✔️ Instant Translation
-
-✔️ Translation History
-
-✔️ Speech Support
-
-✔️ Downloadable Translation Output
-
-✔️ Responsive Streamlit Interface
+Built with Streamlit, the platform combines translation, language detection, speech, history, and database functionality in an interactive interface.
 
 ---
 
-# 🛠️ Technologies Used
+## ✨ Features
 
-| Technology          | Purpose                      |
-| ------------------- | ---------------------------- |
-| Python              | Programming Language         |
-| Streamlit           | Web Application Framework    |
-| Deep Translator     | Translation Library          |
-| Google Translator   | Translation Service          |
-| SQLite              | Translation History Database |
-| HTML/CSS            | UI Styling                   |
-| gTTS / Speech Tools | Speech and Audio Support     |
+- Modern Premium UI Design
+- AI-Powered Translation Using NLLB-200
+- Local Model-Based Translation
+- Multiple Language Support
+- English, Telugu, Hindi, Tamil, French, German, and Spanish
+- Source Language Selection
+- Target Language Selection
+- Automatic Language Detection
+- Instant Text Translation
+- Translation History
+- SQLite Database Integration
+- Text-to-Speech Support
+- Speech Recognition Support
+- Downloadable Translation Output
+- Responsive Streamlit Interface
 
 ---
 
-# 📂 Project Structure
+## 🛠️ Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Python | Core Programming Language |
+| Streamlit | Web Application Framework |
+| Meta NLLB-200 | Multilingual Translation Model |
+| Hugging Face Transformers | Model Loading and Inference |
+| PyTorch | Deep Learning Framework |
+| SentencePiece | Tokenization Support |
+| SQLite | Translation History Database |
+| SpeechRecognition | Speech Input |
+| gTTS | Text-to-Speech |
+| HTML/CSS | UI Styling |
+| Langdetect | Language Detection |
+
+---
+
+## 🤖 AI Translation Model
+
+This project uses:
+
+**Model:** NLLB-200 Distilled 600M  
+**Developer:** Meta AI  
+**Framework:** Hugging Face Transformers  
+**Inference:** PyTorch  
+**Execution:** Local Model Inference
+
+The model is stored locally inside the project:
+
+`models/nllb-200-distilled-600M`
+
+Translation is performed using the selected source and target language codes.
+
+---
+
+## 📂 Project Structure
 
 ```text
-LinguaAI_Translator
+LinguaAI_Translator/
 │
-├── assets
+├── assets/
+├── audio/
+├── downloads/
+├── history/
 │
-├── audio
-│
-├── downloads
-│
-├── history
-│
-├── screenshots
+├── screenshots/
 │   ├── another_language.png
 │   ├── english_to_hindi.png
 │   ├── english_to_telugu.png
@@ -77,30 +90,25 @@ LinguaAI_Translator
 │   ├── telugu_to_english.png
 │   └── translation_result.png
 │
+├── models/
+│   └── nllb-200-distilled-600M/
+│
 ├── app.py
-│
 ├── config.py
-│
 ├── database.py
-│
 ├── history.py
-│
 ├── language_detector.py
-│
 ├── speech.py
-│
 ├── translator.py
-│
 ├── utils.py
 │
 ├── README.md
-│
 └── requirements.txt
 ```
 
 ---
 
-# 📸 Screenshots
+## 📸 Screenshots
 
 ### 🏠 Home Page
 
@@ -138,7 +146,7 @@ LinguaAI_Translator
 
 ---
 
-# ⚙️ Installation & Setup
+## ⚙️ Installation & Setup
 
 ### 1. Clone Repository
 
@@ -146,15 +154,11 @@ LinguaAI_Translator
 git clone https://github.com/Abhigna13/LinguaAI_Translator.git
 ```
 
----
-
 ### 2. Navigate to Project Folder
 
 ```bash
 cd LinguaAI_Translator
 ```
-
----
 
 ### 3. Create Virtual Environment
 
@@ -162,41 +166,43 @@ cd LinguaAI_Translator
 python -m venv venv
 ```
 
----
-
 ### 4. Activate Virtual Environment
 
-#### Windows
+**Windows:**
 
 ```bash
 venv\Scripts\activate
 ```
 
-#### macOS/Linux
+**macOS/Linux:**
 
 ```bash
 source venv/bin/activate
 ```
 
----
-
 ### 5. Install Dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
----
+### 6. Download the NLLB Model
 
-### 6. Run Application
+Download the NLLB-200 Distilled 600M model from Hugging Face and place its files inside:
+
+```text
+models/nllb-200-distilled-600M/
+```
+
+The application expects the model to be available locally.
+
+### 7. Run Application
 
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
----
-
-### 7. Open Browser
+### 8. Open Browser
 
 ```text
 http://localhost:8501
@@ -204,70 +210,65 @@ http://localhost:8501
 
 ---
 
-# 🌍 Supported Translation
+## 🌍 Supported Languages
 
-LinguaAI Translator supports translation between multiple languages supported by the translation service.
+The current application configuration includes:
 
-Examples include:
+- English
+- Telugu
+- Hindi
+- Tamil
+- French
+- German
+- Spanish
 
-* English
-* Telugu
-* Hindi
-* Tamil
-* Kannada
-* Malayalam
-* Spanish
-* French
-* German
-* Japanese
-* Chinese
-* And many more
+The NLLB-200 model supports many additional languages, but the application currently exposes the languages configured in its language mapping.
 
 ---
 
-# 🔄 How It Works
+## 🔄 How It Works
 
-1. Enter the text that you want to translate.
+1. Enter the text to translate.
 2. Select the source language or use automatic language detection.
 3. Select the target language.
 4. Click the **Translate** button.
-5. LinguaAI processes the input using the translation service.
-6. The translated text is displayed.
-7. Translation details can be stored in history and downloaded when required.
+5. The application loads the local NLLB-200 model.
+6. The input text is tokenized using the model tokenizer.
+7. PyTorch performs model inference.
+8. The translated output is displayed.
+9. Translation details can be saved in history and downloaded when required.
 
 ---
 
-# 📊 Translation Features
+## 📊 Translation Capabilities
 
-The application provides:
-
-* Text Translation
-* Multiple Language Support
-* Automatic Language Detection
-* Translation History
-* Speech Support
-* Audio Output
-* Downloadable Translation Results
-* Database-Based History Management
+- Local AI Text Translation
+- Multilingual Translation
+- Automatic Language Detection
+- Translation History
+- Speech Input Support
+- Text-to-Speech Output
+- Downloadable Translation Results
+- Database-Based History Management
 
 ---
 
-# 🚀 Future Enhancements
+## 🚀 Future Enhancements
 
-* Voice-to-Text Translation
-* Text-to-Speech Improvements
-* Speech-to-Speech Translation
-* Advanced Automatic Language Detection
-* Document Translation
-* PDF Translation
-* Image Text Translation using OCR
-* Multi-language Conversation Mode
-* AI-Powered Translation Suggestions
-* Cloud Deployment
+- Voice-to-Text Translation Improvements
+- Text-to-Speech Improvements
+- Speech-to-Speech Translation
+- Advanced Language Detection
+- Document Translation
+- PDF Translation
+- Image Text Translation Using OCR
+- Multi-Language Conversation Mode
+- AI-Powered Translation Suggestions
+- Cloud Deployment
 
 ---
 
-# 👨‍💻 Author
+## 👨‍💻 Author
 
 **Abhigna Nadupalli**
 
@@ -277,6 +278,7 @@ Python Developer | AI Enthusiast
 
 ---
 
-# ⭐ Support
+## ⭐ Support
 
 If you like this project, please consider giving it a **⭐ Star** on GitHub.
+
