@@ -1,9 +1,13 @@
-﻿import os
+﻿
+import os
 from functools import lru_cache
-import torch
-from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+import requests
 
-MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "nllb-200-distilled-600M")
+MODEL_PATH = os.path.join(
+    os.path.dirname(__file__),
+    "models",
+    "nllb-200-distilled-600M"
+)
 
 LANGUAGE_CODES = {
     "English": "eng_Latn",
@@ -15,21 +19,37 @@ LANGUAGE_CODES = {
     "Spanish": "spa_Latn"
 }
 
+LANG_CODES = {
+    "English": "en",
+    "Hindi": "hi",
+    "Telugu": "te",
+    "Tamil": "ta",
+    "French": "fr",
+    "German": "de",
+    "Spanish": "es"
+}
+
+
 @lru_cache(maxsize=1)
 def load_model():
+    import torch
+    from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+
     if not os.path.isdir(MODEL_PATH):
         raise RuntimeError(f"NLLB model not found: {MODEL_PATH}")
 
     tokenizer = AutoTokenizer.from_pretrained(
         MODEL_PATH, local_files_only=True
     )
+
     model = AutoModelForSeq2SeqLM.from_pretrained(
         MODEL_PATH, local_files_only=True
     )
+
     model.eval()
     return tokenizer, model
 
-@lru_cache(maxsize=256)
+
 def translate_text(text, source, target):
     if not text or not text.strip():
         return ""
@@ -40,10 +60,37 @@ def translate_text(text, source, target):
     if source == target:
         return text
 
+    # Render deployment: free online translation
+    if os.getenv("RENDER") == "true" or os.getenv("RENDER_SERVICE_ID"):
+        response = requests.get(
+            "https://api.mymemory.translated.net/get",
+            params={
+                "q": text,
+                "langpair": f"{LANG_CODES[source]}|{LANG_CODES[target]}"
+            },
+            timeout=20
+        )
+
+        response.raise_for_status()
+        data = response.json()
+
+        if data.get("responseStatus") != 200:
+            raise RuntimeError("Translation service unavailable")
+
+        return data["responseData"]["translatedText"]
+
+    # Local computer: original NLLB model
+    import torch
+
     tokenizer, model = load_model()
     tokenizer.src_lang = LANGUAGE_CODES[source]
 
-    inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=512)
+    inputs = tokenizer(
+        text,
+        return_tensors="pt",
+        truncation=True,
+        max_length=512
+    )
 
     with torch.inference_mode():
         output = model.generate(
@@ -54,7 +101,9 @@ def translate_text(text, source, target):
             max_length=512
         )
 
-        result = tokenizer.batch_decode(output, skip_special_tokens=True)[0]
+    result = tokenizer.batch_decode(
+        output, skip_special_tokens=True
+    )[0]
 
     corrections = {
         "ఎలా మీరు?": "మీరు ఎలా ఉన్నారు?"
