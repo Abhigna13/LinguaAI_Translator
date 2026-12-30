@@ -1,5 +1,8 @@
 ﻿
 import os
+import json
+import urllib.request
+import urllib.error
 from functools import lru_cache
 
 MODEL_PATH = os.path.join(
@@ -18,16 +21,6 @@ LANGUAGE_CODES = {
     "Spanish": "spa_Latn"
 }
 
-LANG_CODES = {
-    "English": "en",
-    "Hindi": "hi",
-    "Telugu": "te",
-    "Tamil": "ta",
-    "French": "fr",
-    "German": "de",
-    "Spanish": "es"
-}
-
 
 @lru_cache(maxsize=1)
 def load_model():
@@ -40,11 +33,9 @@ def load_model():
     tokenizer = AutoTokenizer.from_pretrained(
         MODEL_PATH, local_files_only=True
     )
-
     model = AutoModelForSeq2SeqLM.from_pretrained(
         MODEL_PATH, local_files_only=True
     )
-
     model.eval()
     return tokenizer, model
 
@@ -59,31 +50,44 @@ def translate_text(text, source, target):
     if source == target:
         return text
 
-    
-    # Render: Google online translation
+    # Render: connect to local NLLB through Cloudflare Tunnel
     if os.getenv("RENDER", "").lower() == "true" or os.getenv("RENDER_SERVICE_ID"):
-        from deep_translator import GoogleTranslator
+        api_url = os.getenv("NLLB_API_URL")
+        api_token = os.getenv("NLLB_API_TOKEN")
 
-        google_codes = {
-            "English": "en",
-            "Hindi": "hi",
-            "Telugu": "te",
-            "Tamil": "ta",
-            "French": "fr",
-            "German": "de",
-            "Spanish": "es"
-        }
+        if not api_url or not api_token:
+            raise RuntimeError("NLLB_API_URL or NLLB_API_TOKEN is missing in Render.")
+
+        payload = json.dumps({
+            "text": text,
+            "source_language": source,
+            "target_language": target
+        }).encode("utf-8")
+
+        request = urllib.request.Request(
+            api_url,
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_token}"
+            },
+            method="POST"
+        )
 
         try:
-            translator = GoogleTranslator(
-                source=google_codes[source],
-                target=google_codes[target]
-            )
-            return translator.translate(text)
+            with urllib.request.urlopen(request, timeout=180) as response:
+                result = json.loads(response.read().decode("utf-8"))
+                return result["translated_text"]
+
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            raise RuntimeError(
+                f"NLLB API HTTP {exc.code}: {detail}"
+            ) from exc
 
         except Exception as exc:
             raise RuntimeError(
-                f"Google translation failed: {exc}"
+                f"NLLB API connection failed: {exc}"
             ) from exc
 
     # Local: original NLLB model
