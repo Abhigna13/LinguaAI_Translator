@@ -2,7 +2,9 @@
 import os
 import json
 import urllib.request
+import urllib.parse
 import urllib.error
+import html
 from functools import lru_cache
 
 MODEL_PATH = os.path.join(
@@ -19,6 +21,16 @@ LANGUAGE_CODES = {
     "French": "fra_Latn",
     "German": "deu_Latn",
     "Spanish": "spa_Latn"
+}
+
+MYMEMORY_CODES = {
+    "English": "en",
+    "Hindi": "hi",
+    "Telugu": "te",
+    "Tamil": "ta",
+    "French": "fr",
+    "German": "de",
+    "Spanish": "es"
 }
 
 
@@ -50,44 +62,49 @@ def translate_text(text, source, target):
     if source == target:
         return text
 
-    # Render: connect to local NLLB through Cloudflare Tunnel
+    # Render: use MyMemory directly, without tokens or Cloudflare
     if os.getenv("RENDER", "").lower() == "true" or os.getenv("RENDER_SERVICE_ID"):
-        api_url = os.getenv("NLLB_API_URL")
-        api_token = os.getenv("NLLB_API_TOKEN")
 
-        if not api_url or not api_token:
-            raise RuntimeError("NLLB_API_URL or NLLB_API_TOKEN is missing in Render.")
+        params = {
+            "q": text,
+            "langpair": (
+                f"{MYMEMORY_CODES[source]}|{MYMEMORY_CODES[target]}"
+            )
+        }
 
-        payload = json.dumps({
-            "text": text,
-            "source_language": source,
-            "target_language": target
-        }).encode("utf-8")
+        email = os.getenv("MYMEMORY_EMAIL")
+        if email:
+            params["de"] = email
+
+        url = (
+            "https://api.mymemory.translated.net/get?"
+            + urllib.parse.urlencode(params)
+        )
 
         request = urllib.request.Request(
-            api_url,
-            data=payload,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {api_token}"
-            },
-            method="POST"
+            url,
+            headers={"User-Agent": "LinguaAI-Translator/1.0"}
         )
 
         try:
-            with urllib.request.urlopen(request, timeout=180) as response:
-                result = json.loads(response.read().decode("utf-8"))
-                return result["translated_text"]
+            with urllib.request.urlopen(request, timeout=30) as response:
+                data = json.loads(response.read().decode("utf-8"))
 
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")
-            raise RuntimeError(
-                f"NLLB API HTTP {exc.code}: {detail}"
-            ) from exc
+            if data.get("responseStatus") != 200:
+                raise RuntimeError(
+                    f"MyMemory API error: {data.get('responseDetails')}"
+                )
+
+            translated = data.get("responseData", {}).get("translatedText")
+
+            if not translated:
+                raise RuntimeError("MyMemory returned an empty translation.")
+
+            return html.unescape(translated)
 
         except Exception as exc:
             raise RuntimeError(
-                f"NLLB API connection failed: {exc}"
+                f"MyMemory translation failed: {exc}"
             ) from exc
 
     # Local: original NLLB model
