@@ -1,6 +1,8 @@
 ﻿
 import os
 from functools import lru_cache
+from html import unescape
+
 import requests
 
 MODEL_PATH = os.path.join(
@@ -60,26 +62,59 @@ def translate_text(text, source, target):
     if source == target:
         return text
 
-    # Render deployment: free online translation
-    if os.getenv("RENDER") == "true" or os.getenv("RENDER_SERVICE_ID"):
-        response = requests.get(
-            "https://api.mymemory.translated.net/get",
-            params={
-                "q": text,
-                "langpair": f"{LANG_CODES[source]}|{LANG_CODES[target]}"
-            },
-            timeout=20
-        )
+    # Render: MyMemory online translation
+    if os.getenv("RENDER", "").lower() == "true" or os.getenv("RENDER_SERVICE_ID"):
 
-        response.raise_for_status()
-        data = response.json()
+        chunks = []
+        current = ""
 
-        if data.get("responseStatus") != 200:
-            raise RuntimeError("Translation service unavailable")
+        for char in text:
+            if len((current + char).encode("utf-8")) > 450:
+                if current:
+                    chunks.append(current)
+                current = char
+            else:
+                current += char
 
-        return data["responseData"]["translatedText"]
+        if current:
+            chunks.append(current)
 
-    # Local computer: original NLLB model
+        translated_chunks = []
+
+        for chunk in chunks:
+            response = requests.get(
+                "https://api.mymemory.translated.net/get",
+                params={
+                    "q": chunk,
+                    "langpair": f"{LANG_CODES[source]}|{LANG_CODES[target]}",
+                    "de": os.getenv("MYMEMORY_EMAIL", "")
+                },
+                timeout=20
+            )
+
+            if response.status_code == 429:
+                raise RuntimeError(
+                    "Translation limit reached. Please try again later."
+                )
+
+            response.raise_for_status()
+            data = response.json()
+
+            if data.get("responseStatus") != 200:
+                raise RuntimeError(
+                    data.get("responseDetails", "Translation service unavailable")
+                )
+
+            translated = data.get("responseData", {}).get("translatedText")
+
+            if not translated:
+                raise RuntimeError("Translation result was empty.")
+
+            translated_chunks.append(unescape(translated))
+
+        return " ".join(translated_chunks)
+
+    # Local: original NLLB model
     import torch
 
     tokenizer, model = load_model()
