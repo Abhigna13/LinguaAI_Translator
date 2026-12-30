@@ -1,9 +1,6 @@
 ﻿
 import os
 from functools import lru_cache
-from html import unescape
-
-import requests
 
 MODEL_PATH = os.path.join(
     os.path.dirname(__file__),
@@ -62,57 +59,32 @@ def translate_text(text, source, target):
     if source == target:
         return text
 
-    # Render: MyMemory online translation
+    
+    # Render: Google online translation
     if os.getenv("RENDER", "").lower() == "true" or os.getenv("RENDER_SERVICE_ID"):
+        from deep_translator import GoogleTranslator
 
-        chunks = []
-        current = ""
+        google_codes = {
+            "English": "en",
+            "Hindi": "hi",
+            "Telugu": "te",
+            "Tamil": "ta",
+            "French": "fr",
+            "German": "de",
+            "Spanish": "es"
+        }
 
-        for char in text:
-            if len((current + char).encode("utf-8")) > 450:
-                if current:
-                    chunks.append(current)
-                current = char
-            else:
-                current += char
-
-        if current:
-            chunks.append(current)
-
-        translated_chunks = []
-
-        for chunk in chunks:
-            response = requests.get(
-                "https://api.mymemory.translated.net/get",
-                params={
-                    "q": chunk,
-                    "langpair": f"{LANG_CODES[source]}|{LANG_CODES[target]}",
-                    "de": os.getenv("MYMEMORY_EMAIL", "")
-                },
-                timeout=20
+        try:
+            translator = GoogleTranslator(
+                source=google_codes[source],
+                target=google_codes[target]
             )
+            return translator.translate(text)
 
-            if response.status_code == 429:
-                raise RuntimeError(
-                    "Translation limit reached. Please try again later."
-                )
-
-            response.raise_for_status()
-            data = response.json()
-
-            if data.get("responseStatus") != 200:
-                raise RuntimeError(
-                    data.get("responseDetails", "Translation service unavailable")
-                )
-
-            translated = data.get("responseData", {}).get("translatedText")
-
-            if not translated:
-                raise RuntimeError("Translation result was empty.")
-
-            translated_chunks.append(unescape(translated))
-
-        return " ".join(translated_chunks)
+        except Exception as exc:
+            raise RuntimeError(
+                f"Google translation failed: {exc}"
+            ) from exc
 
     # Local: original NLLB model
     import torch
